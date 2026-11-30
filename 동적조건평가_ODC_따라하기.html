@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>동적 조건 평가 – ODC 따라하기 가이드</title>
+<style>
+  :root{
+    --bg:#f5f6f8; --card:#fff; --ink:#1f2430; --sub:#5b6475; --line:#e3e6ec;
+    --brand:#c4271c; --brand-soft:#fdecea; --ok:#1f8a4c; --warn:#b26a00; --warn-soft:#fff4e0;
+    --bad:#c62828; --bad-soft:#fdeaea; --info:#1565c0; --info-soft:#e8f1fc; --code:#1e2230;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.65;font-size:15px}
+  header{background:#1f2430;color:#fff;padding:22px 28px}
+  header h1{margin:0;font-size:22px}
+  header p{margin:4px 0 0;color:#b8bfcc;font-size:14px}
+  .wrap{display:flex;max-width:1280px;margin:0 auto}
+  nav{width:250px;flex:none;padding:20px 12px;position:sticky;top:0;height:100vh;overflow:auto}
+  nav a{display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:8px;color:var(--ink);text-decoration:none;font-size:14px;margin-bottom:2px;cursor:pointer}
+  nav a:hover{background:#e9ebf0}
+  nav a.on{background:var(--brand-soft);color:var(--brand);font-weight:700}
+  nav .grp{font-size:12px;color:var(--sub);margin:16px 12px 6px;font-weight:700}
+  main{flex:1;padding:24px 28px 80px;min-width:0}
+  section{display:none}
+  section.on{display:block}
+  h2{font-size:21px;margin:0 0 6px;display:flex;align-items:center;gap:10px}
+  h3{font-size:17px;margin:28px 0 10px}
+  .lead{color:var(--sub);margin:0 0 20px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin-bottom:14px}
+  .step{display:flex;gap:16px}
+  .num{flex:none;width:32px;height:32px;border-radius:50%;background:var(--brand);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center}
+  .step .body{flex:1;min-width:0}
+  .step h4{margin:3px 0 6px;font-size:16px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .where{display:inline-flex;align-items:center;gap:6px;background:#eef0f4;border-radius:6px;padding:3px 9px;font-size:13px;color:var(--sub);margin:2px 0 8px;flex-wrap:wrap}
+  .where b{color:var(--ink)}
+  .ic{width:22px;height:22px;flex:none;vertical-align:middle}
+  .ic.lg{width:30px;height:30px}
+  .ic.xl{width:42px;height:42px}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0}
+  th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+  th{background:#f0f2f6;font-weight:700}
+  code{font-family:Consolas,"D2Coding",monospace;background:#eef0f4;padding:1px 6px;border-radius:4px;font-size:13px}
+  .codebox{position:relative;margin:10px 0}
+  .codebox .fname{background:#2b3042;color:#c9d1e3;font-family:Consolas,monospace;font-size:12px;padding:6px 14px;border-radius:10px 10px 0 0}
+  .codebox .fname ~ pre{border-radius:0 0 10px 10px}
+  .codebox pre{background:var(--code);color:#e6e9ef;padding:16px;border-radius:10px;overflow:auto;font-size:13px;line-height:1.55;margin:0;font-family:Consolas,"D2Coding",monospace}
+  .codebox .cp{position:absolute;top:6px;right:8px;background:#3a4157;color:#fff;border:0;border-radius:6px;padding:4px 10px;font-size:12px;cursor:pointer}
+  .codebox .cp:hover{background:#4d5672}
+  .tip,.warn,.bad,.good{border-radius:10px;padding:12px 14px;margin:10px 0;font-size:14px;display:flex;gap:10px}
+  .tip{background:var(--info-soft);border-left:4px solid var(--info)}
+  .warn{background:var(--warn-soft);border-left:4px solid var(--warn)}
+  .bad{background:var(--bad-soft);border-left:4px solid var(--bad)}
+  .good{background:#e8f6ee;border-left:4px solid var(--ok)}
+  .tip b,.warn b,.bad b,.good b{white-space:nowrap}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:900px){.grid2{grid-template-columns:1fr} nav{display:none}}
+  .choice{border:2px solid var(--line);border-radius:12px;padding:16px;background:#fff;cursor:pointer}
+  .choice:hover{border-color:var(--brand)}
+  .choice h4{margin:6px 0;display:flex;align-items:center;gap:8px}
+  .tag{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:20px}
+  .tag.cli{background:var(--info-soft);color:var(--info)}
+  .tag.srv{background:#eceefa;color:#3f51b5}
+  .tag.rec{background:#e8f6ee;color:var(--ok)}
+  /* flow */
+  .flow{display:flex;flex-direction:column;align-items:center;padding:10px 0}
+  .node{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 14px;min-width:260px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+  .node .t{font-weight:700;font-size:14px}
+  .node .s{font-size:12px;color:var(--sub);font-family:Consolas,monospace}
+  .arrow{width:2px;height:22px;background:#9aa3b2;position:relative}
+  .arrow:after{content:"";position:absolute;bottom:-1px;left:-4px;border:5px solid transparent;border-top-color:#9aa3b2}
+  .branches{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;border-top:2px solid #9aa3b2;padding-top:12px}
+  .branch{display:flex;flex-direction:column;align-items:center;gap:6px}
+  .branch .cond{font-size:11px;font-family:Consolas,monospace;background:#f3e9f8;color:#6a1b9a;padding:2px 7px;border-radius:5px}
+  .branch .node{min-width:auto;padding:6px 10px}
+  /* architecture */
+  .arch{display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:center}
+  .arch .box{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;text-align:center}
+  .arch .box .t{font-weight:700;margin-top:6px}
+  .arch .box .s{font-size:12px;color:var(--sub)}
+  .arch .mid{display:flex;flex-direction:column;align-items:center;gap:6px}
+  .arch .lr{display:flex;flex-direction:column;gap:14px}
+  .arch .lr .box{display:flex;align-items:center;gap:10px;text-align:left}
+  .harr{font-size:22px;color:#9aa3b2}
+  @media(max-width:900px){.arch{grid-template-columns:1fr}.harr{transform:rotate(90deg)}}
+  .legend{display:flex;flex-wrap:wrap;gap:10px}
+  .legend span{display:inline-flex;align-items:center;gap:6px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:13px}
+  /* tester */
+  .tester label{display:block;font-size:13px;font-weight:700;margin:10px 0 4px}
+  .tester input,.tester select{width:100%;padding:9px 10px;border:1px solid #cfd4dd;border-radius:8px;font-size:14px;font-family:inherit}
+  .tester input.mono{font-family:Consolas,monospace}
+  .btn{background:var(--brand);color:#fff;border:0;border-radius:8px;padding:10px 18px;font-size:14px;font-weight:700;cursor:pointer;margin-top:14px}
+  .result{margin-top:14px;padding:12px 14px;border-radius:10px;font-weight:700;font-size:15px}
+  .result.t{background:#e8f6ee;color:var(--ok)}
+  .result.f{background:#f0f2f6;color:var(--sub)}
+  .result.e{background:var(--bad-soft);color:var(--bad)}
+  .vars{font-family:Consolas,monospace;font-size:13px;color:var(--sub);margin-top:6px;font-weight:400}
+  .pager{display:flex;justify-content:space-between;margin-top:26px}
+  .pager button{background:#fff;border:1px solid var(--line);border-radius:8px;padding:9px 16px;cursor:pointer;font-size:14px}
+  .pager button:hover{border-color:var(--brand);color:var(--brand)}
+  .check{list-style:none;padding:0;margin:6px 0}
+  .check li{padding:4px 0 4px 26px;position:relative;cursor:pointer}
+  .check li:before{content:"☐";position:absolute;left:4px;color:var(--sub)}
+  .check li.done:before{content:"☑";color:var(--ok)}
+  .note{font-size:12px;color:var(--sub)}
+  .tree{font-family:Consolas,monospace;font-size:13px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 16px;white-space:pre;overflow:auto}
+</style>
+</head>
+<body>
+
+<!-- ===== 아이콘 (ODC 요소를 표현한 일반 아이콘) ===== -->
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="i-start" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#2e9e5b"/><path d="M9.5 7.5l7 4.5-7 4.5z" fill="#fff"/></symbol>
+    <symbol id="i-end" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#2b2f3a"/><rect x="8" y="8" width="8" height="8" rx="1.5" fill="#fff"/></symbol>
+    <symbol id="i-assign" viewBox="0 0 24 24"><rect x="1" y="3" width="22" height="18" rx="4" fill="#ef8c1a"/><path d="M7 10h10M7 14h10" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></symbol>
+    <symbol id="i-js" viewBox="0 0 24 24"><rect x="1" y="1" width="22" height="22" rx="4" fill="#e9c200"/><text x="12" y="17" font-size="10" font-weight="800" text-anchor="middle" fill="#2b2f3a" font-family="Arial">JS</text></symbol>
+    <symbol id="i-cs" viewBox="0 0 24 24"><rect x="1" y="1" width="22" height="22" rx="4" fill="#6a3fb5"/><text x="12" y="16.5" font-size="9.5" font-weight="800" text-anchor="middle" fill="#fff" font-family="Arial">C#</text></symbol>
+    <symbol id="i-if" viewBox="0 0 24 24"><path d="M12 1l11 11-11 11L1 12z" fill="#1e88e5"/><text x="12" y="16" font-size="10" font-weight="800" text-anchor="middle" fill="#fff" font-family="Arial">?</text></symbol>
+    <symbol id="i-client" viewBox="0 0 24 24"><rect x="1" y="1" width="22" height="22" rx="5" fill="#0d9aa8"/><path d="M13 4l-6 9h4.5l-1.5 7 6.5-9.5H12z" fill="#fff"/></symbol>
+    <symbol id="i-server" viewBox="0 0 24 24"><rect x="1" y="1" width="22" height="22" rx="5" fill="#4b5bbf"/><rect x="5" y="5.5" width="14" height="5" rx="1.2" fill="#fff"/><rect x="5" y="13.5" width="14" height="5" rx="1.2" fill="#fff"/><circle cx="16.5" cy="8" r="1" fill="#4b5bbf"/><circle cx="16.5" cy="16" r="1" fill="#4b5bbf"/></symbol>
+    <symbol id="i-entity" viewBox="0 0 24 24"><rect x="1" y="2" width="22" height="20" rx="3" fill="#c4271c"/><rect x="3.5" y="7" width="17" height="12.5" fill="#fff"/><path d="M3.5 11.2h17M3.5 15.3h17M9 7v12.5" stroke="#c4271c" stroke-width="1.2"/></symbol>
+    <symbol id="i-in" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#2e7dd7"/><path d="M5 12h10M11 8l4 4-4 4" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 6v12" stroke="#fff" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-out" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#d35400"/><path d="M8 12h11M15 8l4 4-4 4" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 6v12" stroke="#fff" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-lib" viewBox="0 0 24 24"><rect x="1" y="1" width="22" height="22" rx="5" fill="#546e7a"/><path d="M7 7h4v4H7zM13 7h4v4h-4zM7 13h4v4H7zM13 13h4v4h-4z" fill="#fff"/></symbol>
+    <symbol id="i-screen" viewBox="0 0 24 24"><rect x="1" y="3" width="22" height="15" rx="3" fill="#00897b"/><rect x="3.5" y="5.5" width="17" height="10" rx="1" fill="#fff"/><path d="M8 21h8M12 18v3" stroke="#00897b" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-call" viewBox="0 0 24 24"><rect x="1" y="3" width="22" height="18" rx="4" fill="#3949ab"/><path d="M7 12h8M12 8.5l3.5 3.5-3.5 3.5" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-zip" viewBox="0 0 24 24"><path d="M5 1h10l5 5v17H5z" fill="#8d6e63"/><path d="M15 1v5h5" fill="#bcaaa4"/><path d="M10 3h2v2h-2zM12 5h2v2h-2zM10 7h2v2h-2zM12 9h2v2h-2z" fill="#fff"/><rect x="10" y="12" width="4" height="5" rx="1" fill="#fff"/></symbol>
+    <symbol id="i-portal" viewBox="0 0 24 24"><path d="M6.5 19a5 5 0 01-.6-9.96A6.5 6.5 0 0118.4 8.1 4.5 4.5 0 0118 19z" fill="#1976d2"/><path d="M12 17v-6M9 13.5l3-3 3 3" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-log" viewBox="0 0 24 24"><rect x="3" y="1" width="18" height="22" rx="3" fill="#78909c"/><path d="M7 7h10M7 11h10M7 15h6" stroke="#fff" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-static" viewBox="0 0 24 24"><rect x="1" y="2" width="22" height="20" rx="3" fill="#7b3fa0"/><rect x="3.5" y="7" width="17" height="12.5" fill="#fff"/><path d="M3.5 11.2h17M3.5 15.3h17M9 7v12.5" stroke="#7b3fa0" stroke-width="1.2"/><circle cx="19" cy="5" r="4" fill="#ffca28"/><text x="19" y="7.3" font-size="6" font-weight="800" text-anchor="middle" fill="#3b2a00" font-family="Arial">S</text></symbol>
+    <symbol id="i-service" viewBox="0 0 24 24"><rect x="1" y="1" width="22" height="22" rx="5" fill="#00796b"/><circle cx="12" cy="12" r="6.5" fill="none" stroke="#fff" stroke-width="1.6"/><path d="M5.5 12h13M12 5.5c-2.5 3.5-2.5 9.5 0 13M12 5.5c2.5 3.5 2.5 9.5 0 13" stroke="#fff" stroke-width="1.3" fill="none"/></symbol>
+    <symbol id="i-app" viewBox="0 0 24 24"><rect x="1" y="1" width="22" height="22" rx="5" fill="#37474f"/><rect x="5" y="5" width="6" height="6" rx="1.5" fill="#fff"/><rect x="13" y="5" width="6" height="6" rx="1.5" fill="#90a4ae"/><rect x="5" y="13" width="6" height="6" rx="1.5" fill="#90a4ae"/><rect x="13" y="13" width="6" height="6" rx="1.5" fill="#fff"/></symbol>
+    <symbol id="i-odclib" viewBox="0 0 24 24"><rect x="1" y="1" width="22" height="22" rx="5" fill="#ad1457"/><path d="M6 6h3v12H6zM10.5 6h3v12h-3z" fill="#fff"/><path d="M15 7.2l2.8-.8 3 11.2-2.8.8z" fill="#fff"/></symbol>
+  </defs>
+</svg>
+
+<header>
+  <h1>동적 조건 평가 – OutSystems ODC 따라하기</h1>
+  <p>연산자는 <b>Static Entity</b>, 규칙은 <b>Entity</b>로 관리하고, <b>클라이언트(JavaScript)</b>와 <b>서버(C# + Jint)</b> 양쪽에서 같은 규칙으로 판정합니다. 하드코딩 없음.</p>
+</header>
+
+<div class="wrap">
+<nav id="nav">
+  <a data-s="s0" class="on">🏁 전체 구조</a>
+  <div class="grp">공통 · DB 앱</div>
+  <a data-s="e0"><svg class="ic"><use href="#i-app"/></svg>0. 앱 구성 (UI / DB)</a>
+  <a data-s="e1"><svg class="ic"><use href="#i-static"/></svg>1. Operator Static Entity</a>
+  <a data-s="e2"><svg class="ic"><use href="#i-entity"/></svg>2. ConditionRule Entity</a>
+  <div class="grp">클라이언트 · UI 앱 / Library</div>
+  <a data-s="a1"><svg class="ic"><use href="#i-client"/></svg>A-1 Client Action 만들기</a>
+  <a data-s="a2"><svg class="ic"><use href="#i-js"/></svg>A-2 JavaScript 노드</a>
+  <a data-s="a3"><svg class="ic"><use href="#i-screen"/></svg>A-3 화면에서 사용</a>
+  <div class="grp">서버 · C# External Library + Jint</div>
+  <a data-s="c1"><svg class="ic"><use href="#i-cs"/></svg>B-1 C# 프로젝트 만들기</a>
+  <a data-s="c2"><svg class="ic"><use href="#i-cs"/></svg>B-2 코드 작성</a>
+  <a data-s="c3"><svg class="ic"><use href="#i-zip"/></svg>B-3 빌드 &amp; ZIP</a>
+  <a data-s="c4"><svg class="ic"><use href="#i-portal"/></svg>B-4 ODC Portal 업로드</a>
+  <a data-s="c5"><svg class="ic"><use href="#i-service"/></svg>B-5 CheckRule + UI 호출</a>
+  <div class="grp">참고</div>
+  <a data-s="r1">📖 연산자 템플릿 작성법</a>
+  <a data-s="r2">⚠️ 주의 사항</a>
+  <a data-s="r4">🧪 템플릿 테스트</a>
+</nav>
+
+<main>
+
+<!-- ================= 전체 구조 ================= -->
+<section id="s0" class="on">
+  <h2>🏁 전체 구조</h2>
+  <p class="lead">연산자는 <b>Operator Static Entity</b>에, 규칙은 <b>ConditionRule</b>에 저장합니다. 로직에는 <code>EQ</code>, <code>BETWEEN</code> 같은 연산자 이름이 한 번도 나오지 않습니다.</p>
+
+  <div class="card">
+    <div class="arch">
+      <div class="box">
+        <svg class="ic xl"><use href="#i-app"/></svg>
+        <div class="t">DB 앱</div>
+        <div class="s" style="margin-top:8px;text-align:left">
+          <div style="display:flex;gap:6px;align-items:center;margin:4px 0"><svg class="ic"><use href="#i-static"/></svg><b>Operator</b> (Static)<br>연산자 + JSEvalTemplate</div>
+          <div style="display:flex;gap:6px;align-items:center;margin:4px 0"><svg class="ic"><use href="#i-entity"/></svg><b>ConditionRule</b><br>OperatorId + RightVal</div>
+          <div style="display:flex;gap:6px;align-items:center;margin:4px 0"><svg class="ic"><use href="#i-service"/></svg><b>CheckRule</b> (Service Action)</div>
+        </div>
+      </div>
+      <div class="harr">➜</div>
+      <div class="lr">
+        <div class="box"><svg class="ic xl"><use href="#i-js"/></svg><div><div class="t">클라이언트: UI 앱 (또는 ODC Library)</div><div class="s">EvaluateCondition Client Action + JS 노드<br>화면 즉시 반응 · 입력 안내용</div></div></div>
+        <div class="box"><svg class="ic xl"><use href="#i-cs"/></svg><div><div class="t">서버: C# External Library + Jint</div><div class="s">DB 앱의 CheckRule이 호출<br>저장·결재 등 최종 판정 · 조작 불가</div></div></div>
+      </div>
+    </div>
+  </div>
+
+  <h3>동작 원리</h3>
+  <div class="card">
+    <div class="flow">
+      <div class="node"><svg class="ic"><use href="#i-screen"/></svg><div><div class="t">관리자: 규칙 등록</div><div class="s">연산자 드롭다운 = BETWEEN, 기준 값 = 10000,50000</div></div></div>
+      <div class="arrow"></div>
+      <div class="node"><svg class="ic"><use href="#i-entity"/></svg><div><div class="t">ConditionRule 저장</div><div class="s">OperatorId = Entities.Operator.BETWEEN</div></div></div>
+      <div class="arrow"></div>
+      <div class="node"><svg class="ic"><use href="#i-call"/></svg><div><div class="t">실행 시: ConditionRule ⨝ Operator 조회</div><div class="s">Operator.JSEvalTemplate = a !== "" &amp;&amp; a &gt;= b &amp;&amp; a &lt;= c</div></div></div>
+      <div class="arrow"></div>
+      <div class="node"><svg class="ic"><use href="#i-js"/></svg><div><div class="t">EvaluateCondition (JS 또는 C#+Jint)</div><div class="s">LeftVal, RightVal, JSEvalTemplate → Result</div></div></div>
+    </div>
+  </div>
+
+  <div class="good"><b>✅ 하드코딩 없음</b><span>새 연산자가 필요하면 <code>Operator</code>에 레코드 하나만 추가합니다. 클라이언트 JS 노드, C# 라이브러리, Service Action은 그대로입니다.</span></div>
+  <div class="good"><b>✅ 더 안전</b><span>관리자는 연산자를 <b>고르고 값만 입력</b>합니다. 실행식은 개발자가 Static Entity에 정의한 것만 쓰이므로 임의 JS를 넣을 수 없습니다.</span></div>
+
+  <h3>이 가이드에 나오는 아이콘</h3>
+  <div class="legend">
+    <span><svg class="ic"><use href="#i-app"/></svg>App</span>
+    <span><svg class="ic"><use href="#i-odclib"/></svg>ODC Library</span>
+    <span><svg class="ic"><use href="#i-static"/></svg>Static Entity</span>
+    <span><svg class="ic"><use href="#i-entity"/></svg>Entity</span>
+    <span><svg class="ic"><use href="#i-client"/></svg>Client Action</span>
+    <span><svg class="ic"><use href="#i-server"/></svg>Server Action</span>
+    <span><svg class="ic"><use href="#i-service"/></svg>Service Action</span>
+    <span><svg class="ic"><use href="#i-in"/></svg>Input Parameter</span>
+    <span><svg class="ic"><use href="#i-out"/></svg>Output Parameter</span>
+    <span><svg class="ic"><use href="#i-start"/></svg>Start</span>
+    <span><svg class="ic"><use href="#i-assign"/></svg>Assign</span>
+    <span><svg class="ic"><use href="#i-js"/></svg>JavaScript</span>
+    <span><svg class="ic"><use href="#i-if"/></svg>If</span>
+    <span><svg class="ic"><use href="#i-call"/></svg>Aggregate / Run Action</span>
+    <span><svg class="ic"><use href="#i-log"/></svg>LogMessage</span>
+    <span><svg class="ic"><use href="#i-end"/></svg>End</span>
+    <span><svg class="ic"><use href="#i-cs"/></svg>C# 코드</span>
+    <span><svg class="ic"><use href="#i-lib"/></svg>External Library</span>
+    <span><svg class="ic"><use href="#i-zip"/></svg>ZIP 패키지</span>
+    <span><svg class="ic"><use href="#i-portal"/></svg>ODC Portal</span>
+  </div>
+  <p class="note">※ 요소를 알아보기 쉽게 그린 아이콘이며, ODC Studio 화면의 실제 아이콘과 모양이 다를 수 있습니다.</p>
+
+  <div class="pager"><span></span><button onclick="go('e0')">시작: 앱 구성 →</button></div>
+</section>
+
+<!-- ================= 앱 구성 ================= -->
+<section id="e0">
+  <h2><svg class="ic lg"><use href="#i-app"/></svg>0. 앱 구성 (UI / DB 분리)</h2>
+  <p class="lead">무엇을 어느 앱에 둘지 먼저 정합니다.</p>
+
+  <div class="bad"><b>❗ 핵심</b><span>ODC에서 <b>Client Action은 다른 앱에 공개할 수 없습니다.</b> 앱끼리 공유할 수 있는 것은 Public Entity(조회 전용)와 Service Action입니다. Client Action을 여러 앱에서 쓰려면 <b>ODC Library</b>에 넣어야 합니다.</span></div>
+
+  <div class="card">
+    <table>
+      <tr><th>구성 요소</th><th>위치</th><th>Public</th><th>가이드</th></tr>
+      <tr><td><svg class="ic"><use href="#i-static"/></svg> <code>Operator</code> (Static Entity)</td><td>DB 앱</td><td>Yes</td><td>1단계</td></tr>
+      <tr><td><svg class="ic"><use href="#i-entity"/></svg> <code>ConditionRule</code> (Entity)</td><td>DB 앱</td><td>Yes</td><td>2단계</td></tr>
+      <tr><td><svg class="ic"><use href="#i-client"/></svg> <code>EvaluateCondition</code> (Client Action + JS)</td><td>UI 앱이 1개면 <b>UI 앱</b><br>여러 개면 <b>ODC Library</b></td><td>Library면 Yes</td><td>A</td></tr>
+      <tr><td><svg class="ic"><use href="#i-lib"/></svg> <code>DynamicCondition</code> (C# External Library)</td><td>ODC Portal 업로드 → <b>DB 앱</b>에서 참조</td><td>–</td><td>B-1 ~ B-4</td></tr>
+      <tr><td><svg class="ic"><use href="#i-service"/></svg> <code>CheckRule</code> (Service Action)</td><td>DB 앱</td><td>Yes</td><td>B-5</td></tr>
+    </table>
+  </div>
+
+  <div class="card step"><div class="num">1</div><div class="body">
+    <h4>UI 앱에서 DB 앱 요소 참조</h4>
+    <div class="where">📍 UI 앱 열기 › <b>Add public elements</b> (Ctrl+Q) › DB 앱 선택</div>
+    <p><code>Operator</code>, <code>ConditionRule</code>, <code>CheckRule</code>을 체크하고 <b>Add</b>합니다. (Library를 쓰면 Library도 같은 방법으로 추가)</p>
+  </div></div>
+
+  <div class="card step"><div class="num">2</div><div class="body">
+    <h4>규칙 관리 화면이 UI 앱에 있다면</h4>
+    <p>다른 앱의 엔티티는 UI 앱에서 <b>조회만</b> 됩니다. 저장·수정은 DB 앱에 Service Action(예: <code>SaveConditionRule</code>)을 만들어 UI 앱에서 호출하세요.</p>
+  </div></div>
+
+  <div class="pager"><button onclick="go('s0')">← 전체 구조</button><button onclick="go('e1')">다음: Operator Static Entity →</button></div>
+</section>
+
+<!-- ================= Operator ================= -->
+<section id="e1">
+  <h2><svg class="ic lg"><use href="#i-static"/></svg>1. Operator Static Entity 만들기 (DB 앱)</h2>
+  <p class="lead">연산자 목록과 각 연산자의 실행식을 저장합니다. <b>연산자 = 데이터</b>가 되는 핵심 단계입니다.</p>
+
+  <div class="card step"><div class="num">1</div><div class="body">
+    <h4><svg class="ic"><use href="#i-static"/></svg>Static Entity 추가</h4>
+    <div class="where">📍 DB 앱 › <b>Data</b> 탭 › <b>Entities</b> 우클릭 › <b>Add Static Entity</b></div>
+    <p>이름: <code>Operator</code>, Properties에서 <b>Public = Yes</b></p>
+  </div></div>
+
+  <div class="card step"><div class="num">2</div><div class="body">
+    <h4>속성 추가</h4>
+    <div class="where">📍 <code>Operator</code> 우클릭 › <b>Add Entity Attribute</b></div>
+    <p>기본으로 생기는 속성(<code>Id</code>, <code>Label</code>, <code>Order</code>, <code>Is_Active</code>)에 아래 하나를 추가합니다.</p>
+    <table>
+      <tr><th>이름</th><th>Data Type</th><th>Length</th><th>설명</th></tr>
+      <tr><td><code>JSEvalTemplate</code></td><td>Text</td><td>500</td><td>이 연산자의 실행식</td></tr>
+    </table>
+  </div></div>
+
+  <div class="card step"><div class="num">3</div><div class="body">
+    <h4>레코드 추가</h4>
+    <div class="where">📍 <code>Operator</code> 펼치기 › <b>Records</b> 우클릭 › <b>Add Record</b></div>
+    <table>
+      <tr><th>Identifier</th><th>Label</th><th>JSEvalTemplate</th><th>RightVal 예</th></tr>
+      <tr><td><code>EQ</code></td><td>같다</td><td><code>a == b</code></td><td><code>100</code></td></tr>
+      <tr><td><code>NE</code></td><td>다르다</td><td><code>a != b</code></td><td><code>100</code></td></tr>
+      <tr><td><code>GT</code></td><td>크다</td><td><code>a !== "" &amp;&amp; a &gt; b</code></td><td><code>100</code></td></tr>
+      <tr><td><code>GE</code></td><td>크거나 같다</td><td><code>a !== "" &amp;&amp; a &gt;= b</code></td><td><code>100</code></td></tr>
+      <tr><td><code>LT</code></td><td>작다</td><td><code>a !== "" &amp;&amp; a &lt; b</code></td><td><code>100</code></td></tr>
+      <tr><td><code>LE</code></td><td>작거나 같다</td><td><code>a !== "" &amp;&amp; a &lt;= b</code></td><td><code>100</code></td></tr>
+      <tr><td><code>BETWEEN</code></td><td>범위</td><td><code>a !== "" &amp;&amp; a &gt;= b &amp;&amp; a &lt;= c</code></td><td><code>10,20</code></td></tr>
+      <tr><td><code>IN</code></td><td>목록에 있음</td><td><code>list.indexOf(a) !== -1</code></td><td><code>A,B,C</code></td></tr>
+      <tr><td><code>NOT_IN</code></td><td>목록에 없음</td><td><code>list.indexOf(a) === -1</code></td><td><code>A,B,C</code></td></tr>
+      <tr><td><code>CONTAINS</code></td><td>포함</td><td><code>String(a).indexOf(b) !== -1</code></td><td><code>abc</code></td></tr>
+      <tr><td><code>STARTS_WITH</code></td><td>~로 시작</td><td><code>String(a).indexOf(b) === 0</code></td><td><code>KR</code></td></tr>
+      <tr><td><code>ENDS_WITH</code></td><td>~로 끝남</td><td><code>String(a).slice(-String(b).length) === String(b)</code></td><td><code>.pdf</code></td></tr>
+      <tr><td><code>IS_EMPTY</code></td><td>빈 값</td><td><code>a === ""</code></td><td>–</td></tr>
+      <tr><td><code>IS_NOT_EMPTY</code></td><td>값 있음</td><td><code>a !== ""</code></td><td>–</td></tr>
+      <tr><td><code>REGEX</code></td><td>패턴 일치</td><td><code>new RegExp(String(b)).test(String(a))</code></td><td><code>^[A-Z]{3}\d+$</code></td></tr>
+    </table>
+    <div class="tip"><b>💡 REGEX</b><span>RightVal에 정규식 패턴을 넣는 범용 연산자입니다. 패턴 안에 <b>콤마(,)는 쓸 수 없습니다</b>(콤마에서 값이 나뉨). <code>{2,4}</code> 같은 반복 횟수가 필요하면 별도 연산자 레코드로 만드세요.</span></div>
+  </div></div>
+
+  <div class="tip"><b>💡 새 연산자 추가</b><span>레코드 하나 추가 → DB 앱 <b>Publish</b>. 로직 수정은 없습니다. 운영 중 배포 없이 추가하고 싶다면 <code>Operator</code>를 일반 Entity로 만들고 관리 화면을 두면 됩니다. 나머지 구조는 같습니다.</span></div>
+  <div class="tip"><b>💡 미리 검증</b><span>레코드를 넣기 전에 🧪 <b>템플릿 테스트</b> 탭에서 실행식이 맞는지 확인하세요.</span></div>
+
+  <div class="pager"><button onclick="go('e0')">← 이전</button><button onclick="go('e2')">다음: ConditionRule →</button></div>
+</section>
+
+<!-- ================= ConditionRule ================= -->
+<section id="e2">
+  <h2><svg class="ic lg"><use href="#i-entity"/></svg>2. ConditionRule Entity 만들기 (DB 앱)</h2>
+  <p class="lead">"어떤 연산자로, 어떤 기준 값과 비교할지"를 저장합니다. JS 코드는 들어가지 않습니다.</p>
+
+  <div class="card step"><div class="num">1</div><div class="body">
+    <h4>엔티티 추가</h4>
+    <div class="where">📍 DB 앱 › <b>Data</b> 탭 › <b>Entities</b> 우클릭 › <b>Add Entity</b></div>
+    <p>이름: <code>ConditionRule</code>, <b>Public = Yes</b></p>
+    <table>
+      <tr><th>이름</th><th>Data Type</th><th>Length</th><th>설명</th></tr>
+      <tr><td><code>Id</code></td><td>Long Integer</td><td>–</td><td>자동 생성</td></tr>
+      <tr><td><code>Code</code></td><td>Text</td><td>50</td><td>규칙 코드 (조회 키, 예: <code>AMOUNT_RANGE</code>)</td></tr>
+      <tr><td><code>Name</code></td><td>Text</td><td>100</td><td>규칙 이름</td></tr>
+      <tr><td><code>OperatorId</code></td><td><b>Operator Identifier</b></td><td>–</td><td>Static Entity 참조</td></tr>
+      <tr><td><code>RightVal</code></td><td>Text</td><td>500</td><td>기준 값 (콤마 구분)</td></tr>
+    </table>
+    <div class="tip"><b>💡 Operator Identifier</b><span>속성 이름을 <code>OperatorId</code>로 입력하면 Data Type이 <b>Operator Identifier</b>로 자동 지정됩니다. 안 되면 Data Type 목록에서 직접 고르세요.</span></div>
+  </div></div>
+
+  <div class="card step"><div class="num">2</div><div class="body">
+    <h4>예시 데이터</h4>
+    <table>
+      <tr><th>Code</th><th>Name</th><th>OperatorId</th><th>RightVal</th></tr>
+      <tr><td><code>AMOUNT_RANGE</code></td><td>금액 범위</td><td><code>Entities.Operator.BETWEEN</code></td><td><code>10000,50000</code></td></tr>
+      <tr><td><code>GRADE_IN</code></td><td>허용 등급</td><td><code>Entities.Operator.IN</code></td><td><code>A,B,C</code></td></tr>
+      <tr><td><code>NAME_REQUIRED</code></td><td>이름 필수</td><td><code>Entities.Operator.IS_NOT_EMPTY</code></td><td>(없음)</td></tr>
+      <tr><td><code>EMP_NO_FORMAT</code></td><td>사번 형식</td><td><code>Entities.Operator.REGEX</code></td><td><code>^E\d{5}$</code></td></tr>
+    </table>
+  </div></div>
+
+  <div class="card step"><div class="num">3</div><div class="body">
+    <h4><svg class="ic"><use href="#i-screen"/></svg>(선택) 규칙 관리 화면</h4>
+    <p>연산자 입력은 <b>Dropdown</b>으로 만듭니다.</p>
+    <table>
+      <tr><th>Dropdown 속성</th><th>값</th></tr>
+      <tr><td>Source</td><td>Aggregate <code>GetOperators</code> (Operator, Is_Active = True, Order 정렬)</td></tr>
+      <tr><td>Options Text</td><td><code>Operator.Label</code></td></tr>
+      <tr><td>Options Value</td><td><code>Operator.Id</code></td></tr>
+      <tr><td>Variable</td><td><code>ConditionRule.OperatorId</code></td></tr>
+    </table>
+  </div></div>
+
+  <div class="pager"><button onclick="go('e1')">← 이전</button><button onclick="go('a1')">다음: 클라이언트 →</button></div>
+</section>
+
+<!-- ================= A-1 ================= -->
+<section id="a1">
+  <h2><svg class="ic lg"><use href="#i-client"/></svg>A-1. Client Action 만들기</h2>
+  <p class="lead">브라우저에서 조건을 평가하는 액션입니다.</p>
+
+  <div class="card step"><div class="num">0</div><div class="body">
+    <h4>어디에 만들까?</h4>
+    <div class="grid2">
+      <div class="card" style="margin:0"><b><svg class="ic"><use href="#i-app"/></svg> UI 앱이 1개</b><p class="note" style="font-size:14px">UI 앱 안에 바로 만듭니다.</p></div>
+      <div class="card" style="margin:0"><b><svg class="ic"><use href="#i-odclib"/></svg> UI 앱이 여러 개</b><p class="note" style="font-size:14px">ODC Studio › <b>Create</b> › <b>Library</b> (예: <code>ConditionLib</code>) 안에 만들고, 액션의 <b>Public = Yes</b>로 둡니다. 각 UI 앱에서 Add public elements로 참조합니다.</p></div>
+    </div>
+  </div></div>
+
+  <div class="card step"><div class="num">1</div><div class="body">
+    <h4><svg class="ic"><use href="#i-client"/></svg>Client Action 추가</h4>
+    <div class="where">📍 <b>Logic</b> 탭 › <b>Client Actions</b> 우클릭 › <b>Add Client Action</b></div>
+    <p>이름: <code>EvaluateCondition</code></p>
+  </div></div>
+
+  <div class="card step"><div class="num">2</div><div class="body">
+    <h4>파라미터 추가</h4>
+    <div class="where">📍 액션 우클릭 › <b>Add Input Parameter</b> / <b>Add Output Parameter</b></div>
+    <table>
+      <tr><th></th><th>이름</th><th>Data Type</th><th>Is Mandatory</th></tr>
+      <tr><td><svg class="ic"><use href="#i-in"/></svg></td><td><code>LeftVal</code></td><td>Text</td><td>No</td></tr>
+      <tr><td><svg class="ic"><use href="#i-in"/></svg></td><td><code>RightVal</code></td><td>Text</td><td>No</td></tr>
+      <tr><td><svg class="ic"><use href="#i-in"/></svg></td><td><code>JSEvalTemplate</code></td><td>Text</td><td>Yes</td></tr>
+      <tr><td><svg class="ic"><use href="#i-out"/></svg></td><td><code>Result</code></td><td>Boolean</td><td>–</td></tr>
+    </table>
+    <div class="tip"><b>💡 범용 액션</b><span>이 액션은 엔티티를 모릅니다. 템플릿과 값만 받아서 평가하므로 Library에 넣기 좋습니다.</span></div>
+  </div></div>
+
+  <h3>완성될 흐름</h3>
+  <div class="card">
+    <div class="flow">
+      <div class="node"><svg class="ic"><use href="#i-start"/></svg><div class="t">Start</div></div>
+      <div class="arrow"></div>
+      <div class="node"><svg class="ic"><use href="#i-js"/></svg><div><div class="t">JavaScript: EvalCondition</div><div class="s">조건식 실행 → Result</div></div></div>
+      <div class="arrow"></div>
+      <div class="node"><svg class="ic"><use href="#i-assign"/></svg><div><div class="t">Assign</div><div class="s">Result = EvalCondition.Result</div></div></div>
+      <div class="arrow"></div>
+      <div class="node"><svg class="ic"><use href="#i-end"/></svg><div class="t">End</div></div>
+    </div>
+  </div>
+
+  <div class="pager"><button onclick="go('e2')">← 이전</button><button onclick="go('a2')">다음: JavaScript 노드 →</button></div>
+</section>
+
+<!-- ================= A-2 ================= -->
+<section id="a2">
+  <h2><svg class="ic lg"><use href="#i-js"/></svg>A-2. JavaScript 노드 넣기</h2>
+  <p class="lead">JavaScript 노드에도 <b>자체 파라미터</b>를 따로 만들어야 합니다.</p>
+
+  <div class="card step"><div class="num">1</div><div class="body">
+    <h4><svg class="ic"><use href="#i-js"/></svg>JavaScript 노드 끌어다 놓기</h4>
+    <div class="where">📍 툴박스 › <b>JavaScript</b> → Start와 End 사이에 드롭</div>
+    <p>노드 Name: <code>EvalCondition</code></p>
+  </div></div>
+
+  <div class="card step"><div class="num">2</div><div class="body">
+    <h4>JavaScript 노드의 파라미터 추가</h4>
+    <div class="where">📍 노드 더블클릭 → JavaScript 편집기 › <b>Add Input Parameter</b> / <b>Add Output Parameter</b></div>
+    <table>
+      <tr><th></th><th>이름</th><th>Data Type</th></tr>
+      <tr><td><svg class="ic"><use href="#i-in"/></svg></td><td><code>LeftVal</code></td><td>Text</td></tr>
+      <tr><td><svg class="ic"><use href="#i-in"/></svg></td><td><code>RightVal</code></td><td>Text</td></tr>
+      <tr><td><svg class="ic"><use href="#i-in"/></svg></td><td><code>JSEvalTemplate</code></td><td>Text</td></tr>
+      <tr><td><svg class="ic"><use href="#i-out"/></svg></td><td><code>Result</code></td><td>Boolean</td></tr>
+    </table>
+    <div class="tip"><b>💡 왜?</b><span>코드의 <code>$parameters.LeftVal</code>은 액션이 아니라 <b>JavaScript 노드의 파라미터</b>를 가리킵니다. 이름이 정확히 같아야 합니다.</span></div>
+  </div></div>
+
+  <div class="card step"><div class="num">3</div><div class="body">
+    <h4>코드 붙여넣기</h4>
+    <div class="codebox"><div class="fname">JavaScript 노드: EvalCondition</div><button class="cp">복사</button><pre data-src="code-js"></pre></div>
+    <div class="tip"><b>💡 서버와 같은 규칙</b><span><code>parseVal</code>과 a·b·c·list 만드는 방식이 서버(C#) 코드 안의 JS와 <b>완전히 같습니다</b>. 그래서 같은 템플릿이면 양쪽 결과가 같습니다.</span></div>
+  </div></div>
+
+  <div class="card step"><div class="num">4</div><div class="body">
+    <h4>노드 입력값 연결 + 결과 Assign</h4>
+    <div class="where">📍 <code>EvalCondition</code> 노드 선택 › <b>Properties</b></div>
+    <table>
+      <tr><th>JS 노드 파라미터</th><th>값</th></tr>
+      <tr><td><code>LeftVal</code></td><td><code>LeftVal</code></td></tr>
+      <tr><td><code>RightVal</code></td><td><code>RightVal</code></td></tr>
+      <tr><td><code>JSEvalTemplate</code></td><td><code>JSEvalTemplate</code></td></tr>
+    </table>
+    <div class="where">📍 툴박스 › <b>Assign</b> → JS 노드와 End 사이</div>
+    <table><tr><th>Variable</th><th>Value</th></tr><tr><td><code>Result</code></td><td><code>EvalCondition.Result</code></td></tr></table>
+  </div></div>
+
+  <div class="card"><b>✅ 체크리스트</b> <span class="note">(클릭해서 체크)</span>
+    <ul class="check">
+      <li>JS 노드 파라미터 이름이 코드의 <code>$parameters.○○</code>와 똑같다</li>
+      <li>JS 노드 Output <code>Result</code>가 Boolean이다</li>
+      <li>Properties에서 Input 3개를 모두 연결했다</li>
+      <li>Assign으로 액션 Output <code>Result</code>에 값을 넣었다</li>
+    </ul>
+  </div>
+
+  <div class="pager"><button onclick="go('a1')">← 이전</button><button onclick="go('a3')">다음: 화면에서 사용 →</button></div>
+</section>
+
+<!-- ================= A-3 ================= -->
+<section id="a3">
+  <h2><svg class="ic lg"><use href="#i-screen"/></svg>A-3. 화면에서 사용하기 (UI 앱)</h2>
+  <p class="lead">규칙과 연산자를 함께 조회해서 <code>Operator.JSEvalTemplate</code>을 넘깁니다.</p>
+
+  <div class="card step"><div class="num">1</div><div class="body">
+    <h4><svg class="ic"><use href="#i-call"/></svg>규칙 + 연산자 조회 (Join)</h4>
+    <div class="where">📍 Screen › <b>Fetch Data from Database</b> (Aggregate)</div>
+    <table>
+      <tr><th>설정</th><th>값</th></tr>
+      <tr><td>Aggregate 이름</td><td><code>GetRule</code></td></tr>
+      <tr><td>Sources</td><td><code>ConditionRule</code>, <code>Operator</code> 둘 다 끌어다 놓기</td></tr>
+      <tr><td>Join</td><td><code>ConditionRule.OperatorId = Operator.Id</code> (Only With)</td></tr>
+      <tr><td>Filter</td><td><code>ConditionRule.Code = "AMOUNT_RANGE"</code></td></tr>
+    </table>
+  </div></div>
+
+  <div class="card step"><div class="num">2</div><div class="body">
+    <h4>화면 액션 흐름</h4>
+    <div class="where">📍 Input의 <b>On Change</b> 또는 버튼 <b>On Click</b> › New Client Action</div>
+    <div class="flow">
+      <div class="node"><svg class="ic"><use href="#i-start"/></svg><div class="t">Start</div></div>
+      <div class="arrow"></div>
+      <div class="node"><svg class="ic"><use href="#i-call"/></svg><div><div class="t">EvaluateCondition</div>
+        <div class="s">LeftVal = AmountInput<br>RightVal = GetRule.List.Current.ConditionRule.RightVal<br>JSEvalTemplate = GetRule.List.Current.<b>Operator.JSEvalTemplate</b></div></div></div>
+      <div class="arrow"></div>
+      <div class="node"><svg class="ic"><use href="#i-if"/></svg><div><div class="t">If</div><div class="s">EvaluateCondition.Result</div></div></div>
+      <div class="branches">
+        <div class="branch"><span class="cond">True</span><div class="node"><svg class="ic"><use href="#i-assign"/></svg><span class="s">버튼 활성화</span></div></div>
+        <div class="branch"><span class="cond">False</span><div class="node"><svg class="ic"><use href="#i-assign"/></svg><span class="s">안내 메시지</span></div></div>
+      </div>
+    </div>
+    <div class="good"><b>✅ 하드코딩 없음</b><span>흐름 어디에도 연산자 이름이 없습니다. 규칙의 연산자를 BETWEEN에서 IN으로 바꿔도 이 화면은 그대로 동작합니다.</span></div>
+  </div></div>
+
+  <div class="warn"><b>⚠️ 기억하세요</b><span>클라이언트 결과는 안내용입니다. 저장·결재 시점에는 서버(B)의 <code>CheckRule</code>로 다시 판정하세요.</span></div>
+
+  <div class="pager"><button onclick="go('a2')">← 이전</button><button onclick="go('c1')">다음: 서버 →</button></div>
+</section>
+
+<!-- ================= B-1 ================= -->
+<section id="c1">
+  <h2><svg class="ic lg"><use href="#i-cs"/></svg>B-1. C# 프로젝트 만들기</h2>
+  <p class="lead">ODC Server Action에서 호출할 External Library를 만듭니다. <b>한 번만 만들면</b> 이후에는 손댈 일이 없습니다.</p>
+
+  <div class="card step"><div class="num">1</div><div class="body">
+    <h4>준비물</h4>
+    <ul>
+      <li><b>.NET 8 SDK</b> 설치 (Visual Studio 2022 또는 VS Code)</li>
+      <li>NuGet 패키지 <code>OutSystems.ExternalLibraries.SDK</code> – ODC 연동용</li>
+      <li>NuGet 패키지 <code>Jint</code> – .NET용 JavaScript 엔진</li>
+    </ul>
+  </div></div>
+
+  <div class="card step"><div class="num">2</div><div class="body">
+    <h4>프로젝트 생성 (명령어 방식)</h4>
+    <div class="where">📍 명령 프롬프트 / PowerShell</div>
+    <div class="codebox"><div class="fname">PowerShell</div><button class="cp">복사</button><pre data-src="code-cli"></pre></div>
+    <div class="tip"><b>💡 Visual Studio 사용 시</b><span>새 프로젝트 › <b>클래스 라이브러리</b> › 프레임워크 <b>.NET 8.0</b> › 프로젝트 우클릭 › <b>NuGet 패키지 관리</b>에서 위 두 패키지를 설치하세요.</span></div>
+  </div></div>
+
+  <div class="card step"><div class="num">3</div><div class="body">
+    <h4>파일 구성</h4>
+    <div class="tree">DynamicCondition/
+├─ DynamicCondition.csproj
+├─ IDynamicCondition.cs   ← ODC에 보일 액션 정의
+├─ EvalResult.cs          ← 결과 구조체 (Result, ErrorMessage)
+└─ DynamicCondition.cs    ← Jint로 템플릿 실행</div>
+    <p class="note">기본으로 생성된 <code>Class1.cs</code>는 삭제하세요.</p>
+  </div></div>
+
+  <div class="pager"><button onclick="go('a3')">← 이전</button><button onclick="go('c2')">다음: 코드 작성 →</button></div>
+</section>
+
+<!-- ================= B-2 ================= -->
+<section id="c2">
+  <h2><svg class="ic lg"><use href="#i-cs"/></svg>B-2. 코드 작성</h2>
+  <p class="lead">세 파일을 그대로 복사해 넣으면 됩니다.</p>
+
+  <div class="card step"><div class="num">1</div><div class="body">
+    <h4><svg class="ic"><use href="#i-lib"/></svg>액션 정의 (인터페이스)</h4>
+    <p>ODC Studio에서는 <code>EvaluateCondition</code>이라는 Server Action으로 보입니다.</p>
+    <div class="codebox"><div class="fname">IDynamicCondition.cs</div><button class="cp">복사</button><pre data-src="code-if"></pre></div>
+  </div></div>
+
+  <div class="card step"><div class="num">2</div><div class="body">
+    <h4><svg class="ic"><use href="#i-out"/></svg>결과 구조체</h4>
+    <p>ODC Studio에서는 <code>EvalResult</code> Structure로 보입니다. 오류 내용을 확인할 수 있도록 <code>ErrorMessage</code>를 함께 돌려줍니다.</p>
+    <div class="codebox"><div class="fname">EvalResult.cs</div><button class="cp">복사</button><pre data-src="code-st"></pre></div>
+  </div></div>
+
+  <div class="card step"><div class="num">3</div><div class="body">
+    <h4><svg class="ic"><use href="#i-js"/></svg>구현 (Jint로 템플릿 실행)</h4>
+    <div class="codebox"><div class="fname">DynamicCondition.cs</div><button class="cp">복사</button><pre data-src="code-impl"></pre></div>
+    <table>
+      <tr><th>설정</th><th>값</th><th>의미</th></tr>
+      <tr><td><code>TimeoutInterval</code></td><td>500ms</td><td>무한 루프 템플릿 강제 종료</td></tr>
+      <tr><td><code>MaxStatements</code></td><td>10,000</td><td>실행 문장 수 제한</td></tr>
+      <tr><td><code>LimitMemory</code></td><td>4MB</td><td>메모리 과다 사용 차단</td></tr>
+      <tr><td><code>LimitRecursion</code></td><td>64</td><td>재귀 깊이 제한</td></tr>
+    </table>
+    <div class="good"><b>✅ 서버가 더 안전한 이유</b><span>Jint 안에는 <code>window</code>, <code>document</code>, <code>fetch</code>가 없고, .NET 기능 접근(CLR 허용)도 기본으로 꺼져 있습니다. 템플릿은 순수 계산만 할 수 있습니다.</span></div>
+  </div></div>
+
+  <div class="pager"><button onclick="go('c1')">← 이전</button><button onclick="go('c3')">다음: 빌드 &amp; ZIP →</button></div>
+</section>
+
+<!-- ================= B-3 ================= -->
+<section id="c3">
+  <h2><svg class="ic lg"><use href="#i-zip"/></svg>B-3. 빌드 &amp; ZIP 만들기</h2>
+  <p class="lead">ODC 서버(Linux)용으로 게시(publish)한 뒤 결과 폴더를 ZIP으로 묶습니다.</p>
+
+  <div class="card step"><div class="num">1</div><div class="body">
+    <h4>Publish</h4>
+    <div class="where">📍 프로젝트 폴더(<code>DynamicCondition</code>)에서 실행</div>
+    <div class="codebox"><div class="fname">PowerShell</div><button class="cp">복사</button><pre data-src="code-pub"></pre></div>
+  </div></div>
+
+  <div class="card step"><div class="num">2</div><div class="body">
+    <h4><svg class="ic"><use href="#i-zip"/></svg>publish 폴더 <b>안의 파일들</b>을 ZIP으로</h4>
+    <div class="codebox"><div class="fname">PowerShell</div><button class="cp">복사</button><pre data-src="code-zip"></pre></div>
+    <div class="bad"><b>❌ 자주 하는 실수</b><span><code>publish</code> <b>폴더 자체</b>를 압축하면 안 됩니다. ZIP을 열었을 때 <code>DynamicCondition.dll</code>, <code>Jint.dll</code> 등이 <b>바로 보여야</b> 합니다. (최대 40MB)</span></div>
+  </div></div>
+
+  <div class="pager"><button onclick="go('c2')">← 이전</button><button onclick="go('c4')">다음: ODC Portal 업로드 →</button></div>
+</section>
+
+<!-- ================= B-4 ================= -->
+<section id="c4">
+  <h2><svg class="ic lg"><use href="#i-portal"/></svg>B-4. ODC Portal에 업로드</h2>
+  <p class="lead">ZIP을 올리면 ODC가 액션 목록을 읽어 라이브러리로 등록합니다.</p>
+
+  <div class="card step"><div class="num">1</div><div class="body">
+    <h4><svg class="ic"><use href="#i-portal"/></svg>업로드</h4>
+    <div class="where">📍 ODC Portal › <b>External logic</b> › <b>Create library</b> (업로드)</div>
+    <p><code>DynamicCondition.zip</code>을 선택합니다.</p>
+  </div></div>
+
+  <div class="card step"><div class="num">2</div><div class="body">
+    <h4>검토 후 게시</h4>
+    <p>목록에 <code>EvaluateCondition</code> 액션과 <code>EvalResult</code> 구조체가 보이는지 확인한 뒤 <b>Publish</b>합니다.</p>
+    <div class="tip"><b>💡 메뉴 이름</b><span>ODC Portal 메뉴 이름은 버전에 따라 조금 다를 수 있습니다. "External logic" 또는 "Libraries" 아래의 업로드 항목을 찾으세요.</span></div>
+  </div></div>
+
+  <div class="card step"><div class="num">3</div><div class="body">
+    <h4><svg class="ic"><use href="#i-lib"/></svg>앱에 참조 추가</h4>
+    <div class="where">📍 ODC Studio › <b>DB 앱</b> 열기 › <b>Add public elements</b> (Ctrl+Q)</div>
+    <p><code>DynamicCondition</code>을 검색해 <code>EvaluateCondition</code>을 체크하고 <b>Add</b>합니다. (B-5의 <code>CheckRule</code>이 DB 앱에 있으므로 DB 앱에 추가)</p>
+  </div></div>
+
+  <div class="pager"><button onclick="go('c3')">← 이전</button><button onclick="go('c5')">다음: Server Action에서 사용 →</button></div>
+</section>
+
+<!-- ================= B-5 ================= -->
+<section id="c5">
+  <h2><svg class="ic lg"><use href="#i-service"/></svg>B-5. CheckRule Service Action (DB 앱) + UI 앱에서 호출</h2>
+  <p class="lead">규칙 코드와 값만 넘기면 서버에서 판정하는 공통 액션입니다. 다른 앱에서 호출해야 하므로 <b>Service Action</b>으로 만듭니다.</p>
+
+  <div class="card step"><div class="num">1</div><div class="body">
+    <h4><svg class="ic"><use href="#i-service"/></svg>Service Action 추가</h4>
+    <div class="where">📍 DB 앱 › <b>Logic</b> 탭 › <b>Service Actions</b> 우클릭 › <b>Add Service Action</b></div>
+    <p>이름: <code>CheckRule</code></p>
+    <table>
+      <tr><th></th><th>이름</th><th>Data Type</th><th>설명</th></tr>
+      <tr><td><svg class="ic"><use href="#i-in"/></svg></td><td><code>RuleCode</code></td><td>Text</td><td>예: <code>AMOUNT_RANGE</code></td></tr>
+      <tr><td><svg class="ic"><use href="#i-in"/></svg></td><td><code>LeftVal</code></td><td>Text</td><td>비교할 값</td></tr>
+      <tr><td><svg class="ic"><use href="#i-out"/></svg></td><td><code>Result</code></td><td>Boolean</td><td>판정 결과</td></tr>
+      <tr><td><svg class="ic"><use href="#i-out"/></svg></td><td><code>ErrorMessage</code></td><td>Text</td><td>오류 원인 (정상이면 빈 값)</td></tr>
+    </table>
+    <div class="tip"><b>💡 일반 Server Action은 안 되나요?</b><span>일반 Server Action은 앱 밖으로 공개되지 않습니다. UI 앱에서 부르려면 Service Action이어야 합니다.</span></div>
+  </div></div>
+
+  <div class="card step"><div class="num">2</div><div class="body">
+    <h4>흐름 구성</h4>
+    <div class="flow">
+      <div class="node"><svg class="ic"><use href="#i-start"/></svg><div class="t">Start</div></div>
+      <div class="arrow"></div>
+      <div class="node"><svg class="ic"><use href="#i-call"/></svg><div><div class="t">Aggregate: GetRule</div><div class="s">ConditionRule ⨝ Operator (Only With)<br>Filter: ConditionRule.Code = RuleCode</div></div></div>
+      <div class="arrow"></div>
+      <div class="node"><svg class="ic"><use href="#i-if"/></svg><div><div class="t">If</div><div class="s">GetRule.List.Empty</div></div></div>
+      <div class="branches">
+        <div class="branch"><span class="cond">True (규칙 없음)</span><div class="node"><svg class="ic"><use href="#i-assign"/></svg><span class="s">Result = False<br>ErrorMessage = "Rule not found: " + RuleCode<br>→ End</span></div></div>
+        <div class="branch"><span class="cond">False</span><div class="node"><svg class="ic"><use href="#i-assign"/></svg><span class="s">계속</span></div></div>
+      </div>
+      <div class="arrow"></div>
+      <div class="node"><svg class="ic"><use href="#i-lib"/></svg><div><div class="t">EvaluateCondition (External Library)</div>
+        <div class="s">LeftVal = LeftVal<br>RightVal = GetRule.List.Current.ConditionRule.RightVal<br>JSEvalTemplate = GetRule.List.Current.<b>Operator.JSEvalTemplate</b></div></div></div>
+      <div class="arrow"></div>
+      <div class="node"><svg class="ic"><use href="#i-assign"/></svg><div><div class="t">Assign</div><div class="s">Result = EvaluateCondition.EvalResult.Result<br>ErrorMessage = EvaluateCondition.EvalResult.ErrorMessage</div></div></div>
+      <div class="arrow"></div>
+      <div class="node"><svg class="ic"><use href="#i-if"/></svg><div><div class="t">If</div><div class="s">ErrorMessage &lt;&gt; ""</div></div></div>
+      <div class="branches">
+        <div class="branch"><span class="cond">True</span><div class="node"><svg class="ic"><use href="#i-log"/></svg><span class="s">LogMessage: RuleCode + ErrorMessage</span></div></div>
+        <div class="branch"><span class="cond">False</span><div class="node"><svg class="ic"><use href="#i-end"/></svg><span class="s">End</span></div></div>
+      </div>
+    </div>
+    <p class="note">B-4에서 DB 앱에 External Library(<code>EvaluateCondition</code>)를 참조로 추가해 두어야 합니다.</p>
+  </div></div>
+
+  <div class="card step"><div class="num">3</div><div class="body">
+    <h4><svg class="ic"><use href="#i-app"/></svg>UI 앱에서 호출</h4>
+    <div class="where">📍 UI 앱 › <b>Add public elements</b> (Ctrl+Q) › DB 앱 › <code>CheckRule</code> 체크</div>
+    <p>Service Action은 <b>서버 로직에서</b> 호출합니다. 저장 버튼에서 쓰려면 UI 앱에 Server Action을 하나 두고 그 안에서 부릅니다.</p>
+    <div class="flow">
+      <div class="node"><svg class="ic"><use href="#i-client"/></svg><div><div class="t">화면: SaveOnClick (Client)</div><div class="s">→ Server Action 호출</div></div></div>
+      <div class="arrow"></div>
+      <div class="node"><svg class="ic"><use href="#i-server"/></svg><div><div class="t">UI 앱 Server Action: SaveRequest</div><div class="s">CheckRule(RuleCode: "AMOUNT_RANGE", LeftVal: Request.Amount)</div></div></div>
+      <div class="arrow"></div>
+      <div class="node"><svg class="ic"><use href="#i-if"/></svg><div><div class="t">If</div><div class="s">CheckRule.Result</div></div></div>
+      <div class="branches">
+        <div class="branch"><span class="cond">True</span><div class="node"><svg class="ic"><use href="#i-assign"/></svg><span class="s">저장 진행</span></div></div>
+        <div class="branch"><span class="cond">False</span><div class="node"><svg class="ic"><use href="#i-assign"/></svg><span class="s">오류 반환</span></div></div>
+      </div>
+    </div>
+  </div></div>
+
+  <div class="good"><b>✅ 완료</b><span>조건이 바뀌면 <code>ConditionRule</code> 데이터(연산자 선택·기준 값)만 수정합니다. 새 연산자는 <code>Operator</code> 레코드만 추가합니다. 클라이언트 JS 노드, C# 라이브러리, CheckRule 모두 그대로입니다.</span></div>
+
+  <div class="pager"><button onclick="go('c4')">← 이전</button><button onclick="go('r1')">템플릿 작성법 →</button></div>
+</section>
+
+<!-- ================= R-1 ================= -->
+<section id="r1">
+  <h2>📖 연산자 템플릿 작성법</h2>
+  <p class="lead"><code>Operator.JSEvalTemplate</code>에 새 연산자를 추가할 때 참고하세요. 템플릿 안에서는 <code>a</code>(LeftVal), <code>b</code>(RightVal 첫 값), <code>c</code>(두 번째 값), <code>list</code>(RightVal 전체 배열)를 씁니다.</p>
+
+  <div class="card">
+    <table>
+      <tr><th>변수</th><th>내용</th><th>예: <code>RightVal = "10, 20, 30"</code></th></tr>
+      <tr><td><code>a</code></td><td>LeftVal (숫자면 Number)</td><td>–</td></tr>
+      <tr><td><code>b</code></td><td>RightVal 첫 번째 값</td><td><code>10</code></td></tr>
+      <tr><td><code>c</code></td><td>RightVal 두 번째 값</td><td><code>20</code></td></tr>
+      <tr><td><code>list</code></td><td>RightVal 전체 배열</td><td><code>[10, 20, 30]</code></td></tr>
+    </table>
+    <p class="note">기본 연산자 목록은 <a onclick="go('e1')" style="cursor:pointer;color:var(--info)">1. Operator Static Entity</a> 표를 보세요.</p>
+  </div>
+
+  <h3>추가 연산자 아이디어</h3>
+  <div class="card">
+    <table>
+      <tr><th>Identifier</th><th>Label</th><th>JSEvalTemplate</th></tr>
+      <tr><td><code>LEN_GE</code></td><td>글자 수 이상</td><td><code>String(a).length &gt;= b</code></td></tr>
+      <tr><td><code>LEN_BETWEEN</code></td><td>글자 수 범위</td><td><code>String(a).length &gt;= b &amp;&amp; String(a).length &lt;= c</code></td></tr>
+      <tr><td><code>DIFF_LE</code></td><td>오차 이내</td><td><code>Math.abs(a - b) &lt;= c</code></td></tr>
+      <tr><td><code>MULTIPLE_OF</code></td><td>배수</td><td><code>a !== "" &amp;&amp; a % b === 0</code></td></tr>
+      <tr><td><code>NOT_BETWEEN</code></td><td>범위 밖</td><td><code>a !== "" &amp;&amp; (a &lt; b || a &gt; c)</code></td></tr>
+      <tr><td><code>CONTAINS_ANY</code></td><td>하나라도 포함</td><td><code>list.some(function(x){ return String(a).indexOf(String(x)) !== -1; })</code></td></tr>
+      <tr><td><code>DATE_AFTER</code></td><td>날짜 이후 (YYYY-MM-DD)</td><td><code>a !== "" &amp;&amp; String(a) &gt; String(b)</code></td></tr>
+    </table>
+  </div>
+
+  <h3>작성 규칙</h3>
+  <div class="card">
+    <div class="bad"><b>❌ 문장 금지</b><span><code>if (...) return true;</code>, <code>var x = 1; x &gt; b</code>는 오류입니다. 꼭 필요하면 <code>(function(){ var x = a * 2; return x &gt; b; })()</code>처럼 IIFE로 감싸세요.</span></div>
+    <div class="warn"><b>⚠️ 양쪽 공통</b><span><code>window</code>, <code>document</code>, <code>fetch</code>는 서버(Jint)에 없습니다. 순수 계산만 쓰세요. <code>new Date(...)</code>는 클라이언트·서버 시간대가 달라 결과가 다를 수 있으니 날짜는 <code>YYYY-MM-DD</code> 문자열 비교를 권장합니다.</span></div>
+    <div class="tip"><b>💡 빈 값 방어</b><span>크기 비교 연산자에는 <code>a !== "" &amp;&amp;</code>를 앞에 붙이세요. 없으면 빈 값이 0처럼 비교됩니다.</span></div>
+  </div>
+</section>
+
+<!-- ================= R-2 ================= -->
+<section id="r2">
+  <h2>⚠️ 주의 사항</h2>
+  <div class="card">
+    <table>
+      <tr><th>#</th><th>문제</th><th>클라이언트 (JS 노드)</th><th>서버 (Jint)</th><th>대응</th></tr>
+      <tr><td>1</td><td>임의 코드 실행</td><td colspan="2">실행식은 개발자가 정의한 <code>Operator</code> 레코드만 사용 → 관리자는 JS 입력 불가</td><td><code>Operator</code>를 일반 Entity로 바꿀 경우 수정 권한을 개발자/관리자로 제한</td></tr>
+      <tr><td>2</td><td>결과 조작</td><td>가능</td><td>불가</td><td>최종 판정은 서버 <code>CheckRule</code></td></tr>
+      <tr><td>3</td><td>CSP 차단</td><td><code>unsafe-eval</code> 금지 시 항상 False</td><td>해당 없음</td><td>항상 False면 CSP 확인</td></tr>
+      <tr><td>4</td><td>빈 값이 0처럼 비교</td><td colspan="2"><code>"" &gt;= 0</code> → true (양쪽 동일)</td><td>템플릿에 <code>a !== "" &amp;&amp;</code></td></tr>
+      <tr><td>5</td><td>콤마 포함 값</td><td colspan="2"><code>"1,000"</code> → <code>[1, 0]</code></td><td>천 단위 기호 없이 입력</td></tr>
+      <tr><td>6</td><td>오류 확인</td><td>False만 반환 (콘솔 로그)</td><td><code>ErrorMessage</code>로 원인 반환</td><td>CheckRule에서 LogMessage 기록</td></tr>
+      <tr><td>7</td><td>Static Entity 변경</td><td colspan="2">레코드 추가·수정 후 DB 앱 Publish 필요</td><td>배포 없이 바꾸려면 일반 Entity로</td></tr>
+    </table>
+  </div>
+  <div class="warn"><b>⚠️ 절대 금지</b><span>사용자 입력을 템플릿 문자열에 이어 붙이지 마세요. 사용자 입력은 항상 <code>LeftVal</code> / <code>RightVal</code>로만 전달하세요.</span></div>
+</section>
+
+<!-- ================= R-4 ================= -->
+<section id="r4">
+  <h2>🧪 템플릿 테스트</h2>
+  <p class="lead"><code>Operator</code> 레코드에 넣기 전에 실행식이 의도대로 동작하는지 확인하세요. (클라이언트·서버와 같은 파싱 규칙)</p>
+  <div class="card tester">
+    <label>예제 불러오기</label>
+    <select id="preset">
+      <option value="">— 선택 —</option>
+      <option value='15000|10000,50000|a !== "" && a >= b && a <= c'>범위: 15000이 10000~50000 사이?</option>
+      <option value='B|A, B, C|list.indexOf(a) !== -1'>목록: B가 A,B,C 안에?</option>
+      <option value='KR-001|KR|String(a).indexOf(b) === 0'>시작: KR로 시작?</option>
+      <option value='|0|a >= b'>⚠️ 빈 값 버그: "" >= 0</option>
+      <option value='|0|a !== "" && a >= b'>✅ 빈 값 방어 버전</option>
+      <option value='007|7|a == b'>코드값 007 vs 7</option>
+      <option value='ABC123||/^[A-Z]{3}\d+$/.test(a)'>정규식: 영문3+숫자</option>
+      <option value='2026-12-01|2026-11-30|a > b'>날짜(ISO 문자열) 비교</option>
+      <option value='10|5|if (a > b) return true;'>❌ 문장 사용 (오류)</option>
+    </select>
+    <label>LeftVal</label>
+    <input id="tL" placeholder="예: 15000">
+    <label>RightVal (콤마 구분)</label>
+    <input id="tR" placeholder="예: 10000,50000">
+    <label>JSEvalTemplate</label>
+    <input id="tT" class="mono" placeholder='예: a !== "" && a >= b && a <= c'>
+    <button class="btn" id="run">▶ 실행</button>
+    <div id="out"></div>
+  </div>
+</section>
+
+</main>
+</div>
+
+<!-- ===== 코드 원본 ===== -->
+<script type="text/plain" id="code-js">// 숫자 판별: 정수/소수/음수만 Number로 변환
+// ("007" 같은 앞자리 0 코드값, "0x1A", "1e3" 등은 문자열 그대로 유지)
+function parseVal(val) {
+    if (val === null || val === undefined) return "";
+    var s = String(val).trim();
+    if (/^-?(0|[1-9]\d*)(\.\d+)?$/.test(s)) return Number(s);
+    return s;
+}
+
+// 1. 좌측 값 (a)
+var a = parseVal($parameters.LeftVal);
+
+// 2. 우측 값 (콤마 분리 -> list, 첫 번째 b, 두 번째 c)
+var list = String($parameters.RightVal || "").split(",").map(parseVal);
+var b = list.length > 0 ? list[0] : "";
+var c = list.length > 1 ? list[1] : "";
+
+// 3. 템플릿 실행 (a, b, c, list 사용 가능)
+try {
+    var evaluator = new Function("a", "b", "c", "list",
+        "return Boolean(\n" + $parameters.JSEvalTemplate + "\n);");
+    $parameters.Result = evaluator(a, b, c, list);
+} catch (e) {
+    console.error("Dynamic Eval Error:", e);
+    $parameters.Result = false;
+}</script>
+
+<script type="text/plain" id="code-cli">dotnet new classlib -n DynamicCondition -f net8.0
+cd DynamicCondition
+dotnet add package OutSystems.ExternalLibraries.SDK
+dotnet add package Jint
+del Class1.cs</script>
+
+<script type="text/plain" id="code-if">using OutSystems.ExternalLibraries.SDK;
+
+namespace Ecoletree.DynamicCondition
+{
+    [OSInterface(Name = "DynamicCondition",
+        Description = "엔티티에 저장한 JavaScript 조건식 템플릿을 서버에서 실행합니다.")]
+    public interface IDynamicCondition
+    {
+        [OSAction(Description = "LeftVal과 RightVal을 JSEvalTemplate 조건식으로 평가합니다.",
+                  ReturnName = "EvalResult")]
+        EvalResult EvaluateCondition(
+            [OSParameter(Description = "비교할 좌측 값")] string LeftVal,
+            [OSParameter(Description = "비교 기준 값 (콤마 구분)")] string RightVal,
+            [OSParameter(Description = "조건식 템플릿 (예: a >= b && a <= c)")] string JSEvalTemplate);
+    }
+}</script>
+
+<script type="text/plain" id="code-st">using OutSystems.ExternalLibraries.SDK;
+
+namespace Ecoletree.DynamicCondition
+{
+    [OSStructure(Description = "조건 평가 결과")]
+    public struct EvalResult
+    {
+        [OSStructureField(Description = "조건 평가 결과 (오류 시 False)")]
+        public bool Result;
+
+        [OSStructureField(Description = "오류 메시지 (정상이면 빈 값)")]
+        public string ErrorMessage;
+    }
+}</script>
+
+<script type="text/plain" id="code-impl">using System;
+using Jint;
+
+namespace Ecoletree.DynamicCondition
+{
+    public class DynamicCondition : IDynamicCondition
+    {
+        // 클라이언트 JavaScript 노드와 "완전히 같은" 파싱 로직
+        private const string Prelude = @"
+function parseVal(val) {
+    if (val === null || val === undefined) return '';
+    var s = String(val).trim();
+    if (/^-?(0|[1-9]\d*)(\.\d+)?$/.test(s)) return Number(s);
+    return s;
+}
+function __run(L, R, __eval) {
+    var a = parseVal(L);
+    var list = String(R || '').split(',').map(parseVal);
+    var b = list.length > 0 ? list[0] : '';
+    var c = list.length > 1 ? list[1] : '';
+    return Boolean(__eval(a, b, c, list));
+}";
+
+        public EvalResult EvaluateCondition(string LeftVal, string RightVal, string JSEvalTemplate)
+        {
+            if (string.IsNullOrWhiteSpace(JSEvalTemplate))
+                return new EvalResult { Result = false, ErrorMessage = "JSEvalTemplate is empty." };
+
+            // 템플릿을 a, b, c, list를 받는 함수로 감쌉니다 (클라이언트의 new Function과 동일)
+            var script = Prelude + @"
+var __template = function (a, b, c, list) {
+    return (
+" + JSEvalTemplate + @"
+    );
+};";
+
+            try
+            {
+                var engine = new Engine(options =>
+                {
+                    options.TimeoutInterval(TimeSpan.FromMilliseconds(500)); // 실행 시간 제한
+                    options.MaxStatements(10_000);                           // 문장 수 제한
+                    options.LimitMemory(4_000_000);                          // 메모리 4MB 제한
+                    options.LimitRecursion(64);                              // 재귀 깊이 제한
+                });
+
+                engine.Execute(script);
+                var value = engine.Invoke("__run",
+                    LeftVal ?? "", RightVal ?? "", engine.GetValue("__template"));
+
+                return new EvalResult { Result = value.AsBoolean(), ErrorMessage = "" };
+            }
+            catch (Exception ex)
+            {
+                // 문법 오류, 시간 초과 등 → False + 원인 메시지
+                return new EvalResult { Result = false, ErrorMessage = ex.Message };
+            }
+        }
+    }
+}</script>
+
+<script type="text/plain" id="code-pub">dotnet publish -c Release -r linux-x64 --self-contained false</script>
+
+<script type="text/plain" id="code-zip">Compress-Archive -Path .\bin\Release\net8.0\linux-x64\publish\* `
+                 -DestinationPath .\DynamicCondition.zip -Force</script>
+
+<script>
+  function go(id){
+    document.querySelectorAll('section').forEach(function(s){ s.classList.toggle('on', s.id === id); });
+    document.querySelectorAll('nav a').forEach(function(a){ a.classList.toggle('on', a.dataset.s === id); });
+    window.scrollTo(0,0);
+  }
+  document.querySelectorAll('nav a').forEach(function(a){ a.addEventListener('click', function(){ go(a.dataset.s); }); });
+
+  document.querySelectorAll('pre[data-src]').forEach(function(p){
+    p.textContent = document.getElementById(p.dataset.src).textContent;
+  });
+  document.querySelectorAll('.cp').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var text = btn.parentElement.querySelector('pre').textContent;
+      function done(){ btn.textContent = '복사됨 ✓'; setTimeout(function(){ btn.textContent = '복사'; }, 1500); }
+      function fallback(){
+        var ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta);
+        ta.select(); try { document.execCommand('copy'); done(); } catch(e) {} document.body.removeChild(ta);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback);
+      else fallback();
+    });
+  });
+
+  document.querySelectorAll('.check li').forEach(function(li){
+    li.addEventListener('click', function(){ li.classList.toggle('done'); });
+  });
+
+  // 테스트 (클라이언트 코드와 같은 로직)
+  function parseVal(val){
+    if (val === null || val === undefined) return "";
+    var s = String(val).trim();
+    if (/^-?(0|[1-9]\d*)(\.\d+)?$/.test(s)) return Number(s);
+    return s;
+  }
+  function show(v){ return typeof v === 'string' ? JSON.stringify(v) : String(v); }
+  function esc(s){ return String(s).replace(/[&<>"]/g, function(ch){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]; }); }
+  function run(){
+    var a = parseVal(document.getElementById('tL').value);
+    var list = document.getElementById('tR').value.split(',').map(parseVal);
+    var b = list.length > 0 ? list[0] : "";
+    var c = list.length > 1 ? list[1] : "";
+    var t = document.getElementById('tT').value;
+    var vars = '<div class="vars">a = ' + esc(show(a)) + ' · b = ' + esc(show(b)) + ' · c = ' + esc(show(c)) +
+               ' · list = [' + esc(list.map(show).join(', ')) + ']</div>';
+    var out = document.getElementById('out');
+    try {
+      var r = new Function('a','b','c','list','return Boolean(\n' + t + '\n);')(a,b,c,list);
+      out.innerHTML = '<div class="result ' + (r ? 't' : 'f') + '">Result = ' + r + vars + '</div>';
+    } catch (e) {
+      out.innerHTML = '<div class="result e">오류 → 실제 액션에서는 Result = false<div class="vars">' + esc(e.message) + '</div>' + vars + '</div>';
+    }
+  }
+  document.getElementById('preset').addEventListener('change', function(e){
+    if (!e.target.value) return;
+    var p = e.target.value.split('|');
+    document.getElementById('tL').value = p[0];
+    document.getElementById('tR').value = p[1];
+    document.getElementById('tT').value = p.slice(2).join('|');
+    run();
+  });
+  document.getElementById('run').addEventListener('click', run);
+</script>
+</body>
+</html>
