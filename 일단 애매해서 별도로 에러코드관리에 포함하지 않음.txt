@@ -1,0 +1,21 @@
+일단 애매해서 별도로 에러코드관리에 포함하지 않음
+
+2페이지
+SubmitSignupOnClick
+
+6페이지
+SubmitRentalOnClick
+
+8페이지
+OpenReturnRequestOnClick
+RentalDelete
+
+10페이지
+SubmitReturnRequestOnClick
+
+14페이지
+CompleteDecisionOnClick
+GetRequestOnAfterFetch
+
+16페이지
+CompleteInspectionOnClick
